@@ -1,0 +1,15 @@
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uilds/
+.vs/
+.utmp/
+*.csproj
+*.sln
+*.slnx
+*.zip
+*.pdb
+*.csproj.user
+*.suo
