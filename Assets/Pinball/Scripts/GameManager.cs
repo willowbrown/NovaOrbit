@@ -52,7 +52,8 @@ namespace Pinball
         void Awake()
         {
             Instance = this;
-            Application.targetFrameRate = 120;
+            Application.targetFrameRate = Application.isMobilePlatform ? 60 : 120;
+            if (Application.isMobilePlatform) Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Time.fixedDeltaTime = 1f / 240f;
             Physics.gravity = new Vector3(0f, -30f, -13f);
             Physics.bounceThreshold = 0.8f;
@@ -88,7 +89,9 @@ namespace Pinball
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.65f;
             QualitySettings.shadowDistance = 60f;
-            QualitySettings.antiAliasing = 4;
+            QualitySettings.antiAliasing = Application.isMobilePlatform ? 2 : 4;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.pixelLightCount = Application.isMobilePlatform ? 2 : 5;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.38f, 0.38f, 0.48f);
@@ -109,7 +112,7 @@ namespace Pinball
             foreach (var t in table.targets) t.Raise();
             foreach (var r in table.rollovers) r.SetLit(false);
             NextBall();
-            Say("Hold SPACE, then release to launch", 6f);
+            Say(TouchInput.Active ? "Hold LAUNCH, then let go" : "Hold SPACE, then release to launch", 6f);
             sounds.Play(sounds.start);
             lights.Show("NOVA ORBIT", new Color(0.3f, 0.8f, 1f), 1.5f);
         }
@@ -194,19 +197,28 @@ namespace Pinball
 
         void Update()
         {
+            if (auto == null && TouchInput.Active) ReadTouchButtons();
             if (auto == null && Entry != null)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    // on a phone the back button pauses first
+                    if (Application.isMobilePlatform && !Paused && State != GameState.Over) SetPaused(true);
+                    else Application.Quit();
+                }
                 else ReadInitials();   // letters are not hotkeys here
             }
             else if (auto == null)
             {
-                if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    // on a phone the back button pauses first
+                    if (Application.isMobilePlatform && !Paused && State != GameState.Over) SetPaused(true);
+                    else Application.Quit();
+                }
                 if (Input.GetKeyDown(KeyCode.P) && State != GameState.Over)
                 {
-                    Paused = !Paused;
-                    Time.timeScale = Paused ? 0f : 1f;
-                    AudioListener.pause = Paused;
+                    SetPaused(!Paused);
                 }
                 if (State == GameState.Over && Input.GetKeyDown(KeyCode.Return)) NewGame();
                 if (Input.GetKeyDown(KeyCode.M)) sounds.ToggleMusic();
@@ -251,6 +263,9 @@ namespace Pinball
             left = Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.LeftShift);
             right = Input.GetKey(KeyCode.Slash) || Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.RightShift);
             plunge = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.DownArrow);
+            left |= TouchInput.LeftHeld;
+            right |= TouchInput.RightHeld;
+            plunge |= TouchInput.LaunchHeld;
         }
 
         public bool BallAtPlunger
@@ -361,6 +376,50 @@ namespace Pinball
             }
 
             GameOver();
+        }
+
+        // ---- touch -----------------------------------------------------------------------
+
+        void SetPaused(bool paused)
+        {
+            Paused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+            AudioListener.pause = paused;
+        }
+
+        /// <summary>Taps on the on-screen buttons, including the Android back button.</summary>
+        void ReadTouchButtons()
+        {
+            if (Entry != null)
+            {
+                if (Time.unscaledTime < entryOpensAt) return;
+                if (TouchInput.Tapped(TouchInput.LetterDown)) Entry.Cycle(-1);
+                else if (TouchInput.Tapped(TouchInput.LetterUp)) Entry.Cycle(1);
+                else if (TouchInput.Tapped(TouchInput.Back)) Entry.Back();
+                else if (TouchInput.Tapped(TouchInput.Next)) Entry.Next();
+                else return;
+                sounds.Play(sounds.flipper, 0.4f);
+                if (Entry.Done) FinishEntry();
+            }
+            else if (State == GameState.Over)
+            {
+                if (TouchInput.Tapped(TouchInput.PlayAgain)) NewGame();
+            }
+            else if (!Paused)
+            {
+                if (TouchInput.Tapped(TouchInput.Pause)) SetPaused(true);
+            }
+            else if (TouchInput.Tapped(TouchInput.Resume)) SetPaused(false);
+            else if (TouchInput.Tapped(TouchInput.Music)) sounds.ToggleMusic();
+            else if (TouchInput.Tapped(TouchInput.Sound)) sounds.ToggleSound();
+            else if (TouchInput.Tapped(TouchInput.Lights)) lights.ToggleCalm();
+            else if (TouchInput.Tapped(TouchInput.Quit)) Application.Quit();
+        }
+
+        /// <summary>A phone call or a switch to another app pauses the game.</summary>
+        void OnApplicationPause(bool leaving)
+        {
+            if (leaving && Application.isMobilePlatform && auto == null && State != GameState.Over) SetPaused(true);
         }
 
         // ---- high scores -----------------------------------------------------------------

@@ -13,6 +13,7 @@ From the [Releases page](https://github.com/willowbrown/NovaOrbit/releases/lates
 
 - **Windows installer:** `NovaOrbit-Setup.zip` (unzip and run `NovaOrbit-Setup.exe`).
 - **Windows portable:** `NovaOrbit-win-x64.zip` (unzip and run `NovaOrbit.exe`).
+- **Android 8 or newer (64-bit):** `NovaOrbit-android.apk`; allow installs from your browser or file manager when asked.
 
 ## Features
 
@@ -38,6 +39,8 @@ From the [Releases page](https://github.com/willowbrown/NovaOrbit/releases/lates
 Three balls per game, an extra ball at 50,000 points and a ball save just after launch. Light all three top lanes
 to raise the multiplier. The upper flippers flick and drop back even if the key is held.
 
+On Android, hold the left or right half of the screen for the flippers and use the LAUNCH and PAUSE buttons.
+
 The game has flashing lights; press L to turn the flashing off.
 
 ## Open it
@@ -47,3 +50,5 @@ The game has flashing lights; press L to turn the flashing off.
 - **Visual Studio 2026:** open the generated solution. The game code is in `Assets/Pinball/Scripts`.
 - **Build:** Unity menu Pinball > Build Windows game writes `Builds/NovaOrbit/NovaOrbit.exe`.
   `iscc installer\NovaOrbit.iss` then makes the installer.
+- **Android:** Unity menu Pinball > Build Android APK writes `Builds/Android/NovaOrbit.apk`. Start the desktop game
+  with `-touch` to try the touch layout with a mouse.

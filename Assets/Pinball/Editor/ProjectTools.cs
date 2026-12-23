@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -49,6 +49,63 @@ namespace Pinball.EditorTools
                 m.SetColor("_EmissionColor", Color.white);
             }
             AssetDatabase.CreateAsset(m, path);
+        }
+
+        /// <summary>Android has its own icon slots; without these it shows Unity's logo.</summary>
+        static void SetAndroidIcons()
+        {
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+            var full = Load("Icon");
+            var back = Load("AndroidBackground");
+            var front = Load("AndroidForeground");
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(android))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(android, kind);
+                foreach (var icon in icons)
+                {
+                    // adaptive icons are two layers; the older kinds are a single picture
+                    if (icon.maxLayerCount > 1) icon.SetTextures(back, front);
+                    else icon.SetTextures(full);
+                }
+                PlayerSettings.SetPlatformIcons(android, kind, icons);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        static Texture2D Load(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Pinball/Icon/" + name + ".png");
+        }
+
+        [MenuItem("Pinball/Build Android APK")]
+        public static void BuildAndroid()
+        {
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, "net.wilbrown.novaorbit");
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.renderOutsideSafeArea = false;
+            // landscape, either way up
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            SetAndroidIcons();
+
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/Android/NovaOrbit.apk",
+                target = BuildTarget.Android
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                Debug.LogError("Build failed: " + report.summary.result);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
         }
 
         [MenuItem("Pinball/Build Windows game")]

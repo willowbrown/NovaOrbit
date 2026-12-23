@@ -48,7 +48,8 @@ namespace Pinball
             GUI.Label(new Rect(40, 758, 420, 40), mission.task + "  " + game.Missions.Progress + "/" + mission.needed, label);
             GUI.Label(new Rect(40, 792, 420, 40), "Award " + game.Missions.Award.ToString("N0"), label);
 
-            GUI.Label(new Rect(w - 440, 40, 400, 420),
+            if (TouchInput.Active) TouchButtons(game);
+            else GUI.Label(new Rect(w - 440, 40, 400, 420),
                 "LEFT FLIPPER   Z / \u2190\nRIGHT FLIPPER   / / \u2192\nLAUNCH   hold SPACE\nMUSIC   M\nSOUND EFFECTS   N\nCALM LIGHTS   L\nPAUSE   P\nQUIT   Esc", small);
 
             if (game.Charge > 0f)
@@ -61,7 +62,8 @@ namespace Pinball
                 GUI.color = Color.white;
             }
 
-            if (game.Paused) Banner(w, h, "PAUSED");
+            if (game.Paused && TouchInput.Active) PauseMenu(game);
+            else if (game.Paused) Banner(w, h, "PAUSED");
             else if (game.State == GameState.Over) GameOverScreen(w, h, game);
             else if (!string.IsNullOrEmpty(game.Message)) GUI.Label(new Rect(0, h * 0.54f, w, 60), game.Message, centre);
         }
@@ -89,6 +91,14 @@ namespace Pinball
                     bool hidden = here && Mathf.Repeat(Time.unscaledTime, 0.8f) > 0.6f;
                     if (!hidden) GUI.Label(new Rect(x, 500, 80, 80), entry.chars[i].ToString(), centre);
                 }
+                if (TouchInput.Active)
+                {
+                    Button(TouchInput.LetterDown, "\u25C0");
+                    Button(TouchInput.LetterUp, "\u25B6");
+                    Button(TouchInput.Back, "BACK");
+                    Button(TouchInput.Next, "OK");
+                    return;
+                }
                 Line(mid, 660, "Arrows or Shift: change letter");
                 Line(mid, 720, "Space or Enter: next");
                 Line(mid, 780, "Or just type. Backspace: back");
@@ -107,12 +117,40 @@ namespace Pinball
             }
             GUI.contentColor = Color.white;
             Line(mid, 840, "Your score " + game.Score.ToString("N0"));
-            Line(mid, 890, "Press ENTER to play again");
+            if (TouchInput.Active) Button(TouchInput.PlayAgain, "PLAY AGAIN");
+            else Line(mid, 890, "Press ENTER to play again");
         }
 
         void Line(float mid, float y, string text)
         {
             GUI.Label(new Rect(mid - 330, y, 660, 60), text, centre);
+        }
+
+        void TouchButtons(GameManager game)
+        {
+            GUI.Label(new Rect(TouchInput.Width - 440, TouchInput.Height - 360, 400, 40), game.State == GameState.Over ? "" : "Touch a side to flip", small);
+            if (game.State == GameState.Over || game.Paused) return;
+            Button(TouchInput.Pause, "PAUSE");
+            Button(TouchInput.Launch, "LAUNCH");
+        }
+
+        void PauseMenu(GameManager game)
+        {
+            Button(TouchInput.Resume, "RESUME");
+            Button(TouchInput.Music, game.Sounds.MusicOn ? "MUSIC: ON" : "MUSIC: OFF");
+            Button(TouchInput.Sound, game.Sounds.SoundOn ? "SOUND: ON" : "SOUND: OFF");
+            Button(TouchInput.Lights, game.Lights.Calm ? "LIGHTS: CALM" : "LIGHTS: FLASHING");
+            Button(TouchInput.Quit, "QUIT");
+        }
+
+        void Button(Rect area, string text)
+        {
+            GUI.color = new Color(0.12f, 0.1f, 0.3f, 0.85f);
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.35f, 0.65f);
+            GUI.DrawTexture(new Rect(area.x, area.yMax - 6, area.width, 6), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(area, text, centre);
         }
 
         void Stat(float y, string name, string text)
